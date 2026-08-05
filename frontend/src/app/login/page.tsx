@@ -123,16 +123,6 @@ export default function LoginPage() {
             {loading ? 'Entrando...' : 'Entrar no Sistema'}
           </button>
         </form>
-
-        {/* Divider / Instructions */}
-        <div style={{ marginTop: '24px', borderTop: '1px solid var(--border-glass)', paddingTop: '16px', fontSize: '12px', color: 'var(--text-muted)', textAlign: 'center' }}>
-          <p style={{ marginBottom: '8px', fontWeight: '600' }}>Contas para teste:</p>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', textAlign: 'left', background: 'rgba(0,0,0,0.2)', padding: '10px', borderRadius: '8px' }}>
-            <div><strong style={{ color: 'var(--text-secondary)' }}>Admin:</strong> admin@bencorp.com / password123</div>
-            <div><strong style={{ color: 'var(--text-secondary)' }}>Enfermeiro:</strong> enfermeiro@bencorp.com / password123</div>
-            <div><strong style={{ color: 'var(--text-secondary)' }}>Médico:</strong> medico@bencorp.com / password123</div>
-          </div>
-        </div>
       </div>
     </div>
   );
