@@ -1,4 +1,6 @@
-FROM node:20-alpine
+FROM node:20-slim
+
+RUN apt-get update -y && apt-get install -y openssl
 
 WORKDIR /app
 
@@ -17,4 +19,4 @@ RUN npm run build
 EXPOSE 4000
 
 # Start command handles migrations and seeding before starting the application
-CMD npx prisma migrate deploy && npm run seed && npm start
+CMD npx prisma db push && npm run seed && npm start
