@@ -5,6 +5,105 @@ import { useRouter } from 'next/navigation';
 import Layout from '@/components/Layout';
 import { api, Consultation, Patient } from '@/utils/api';
 
+// Helper functions for Masking and Validations
+const maskCPF = (value: string) => {
+  return value
+    .replace(/\D/g, '')
+    .replace(/(\d{3})(\d)/, '$1.$2')
+    .replace(/(\d{3})(\d)/, '$1.$2')
+    .replace(/(\d{3})(\d{1,2})$/, '$1-$2')
+    .slice(0, 14);
+};
+
+const maskPhone = (value: string) => {
+  const clean = value.replace(/\D/g, '');
+  if (clean.length <= 10) {
+    return clean
+      .replace(/(\d{2})(\d)/, '($1) $2')
+      .replace(/(\d{4})(\d{1,4})$/, '$1-$2')
+      .slice(0, 14);
+  } else {
+    return clean
+      .replace(/(\d{2})(\d)/, '($1) $2')
+      .replace(/(\d{5})(\d{1,4})$/, '$1-$2')
+      .slice(0, 15);
+  }
+};
+
+const maskBirthDate = (value: string) => {
+  return value
+    .replace(/\D/g, '')
+    .replace(/(\d{2})(\d)/, '$1/$2')
+    .replace(/(\d{2})(\d)/, '$1/$2')
+    .slice(0, 10);
+};
+
+const validateCPF = (cpf: string): boolean => {
+  const cleanCpf = cpf.replace(/\D/g, '');
+  if (cleanCpf.length !== 11) return false;
+  if (/^(\d)\1{10}$/.test(cleanCpf)) return false;
+
+  let sum = 0;
+  let remainder;
+
+  for (let i = 1; i <= 9; i++) {
+    sum += parseInt(cleanCpf.substring(i - 1, i), 10) * (11 - i);
+  }
+  remainder = (sum * 10) % 11;
+  if (remainder === 10 || remainder === 11) remainder = 0;
+  if (remainder !== parseInt(cleanCpf.substring(9, 10), 10)) return false;
+
+  sum = 0;
+  for (let i = 1; i <= 10; i++) {
+    sum += parseInt(cleanCpf.substring(i - 1, i), 10) * (12 - i);
+  }
+  remainder = (sum * 10) % 11;
+  if (remainder === 10 || remainder === 11) remainder = 0;
+  if (remainder !== parseInt(cleanCpf.substring(10, 11), 10)) return false;
+
+  return true;
+};
+
+const validateEmail = (email: string): boolean => {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return emailRegex.test(email);
+};
+
+const validateBirthDate = (dateStr: string): boolean => {
+  if (dateStr.length !== 10) return false;
+  const parts = dateStr.split('/');
+  if (parts.length !== 3) return false;
+
+  const day = parseInt(parts[0], 10);
+  const month = parseInt(parts[1], 10) - 1; // 0-indexed month
+  const year = parseInt(parts[2], 10);
+
+  const date = new Date(year, month, day);
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month ||
+    date.getDate() !== day
+  ) {
+    return false;
+  }
+
+  if (date > new Date()) return false;
+  if (year < 1900) return false;
+
+  return true;
+};
+
+const convertToIsoDate = (dateStr: string) => {
+  const parts = dateStr.split('/');
+  if (parts.length === 3) {
+    const day = parts[0];
+    const month = parts[1];
+    const year = parts[2];
+    return `${year}-${month}-${day}`;
+  }
+  return dateStr;
+};
+
 export default function DashboardPage() {
   const router = useRouter();
   const [consultations, setConsultations] = useState<Consultation[]>([]);
@@ -106,12 +205,25 @@ export default function DashboardPage() {
 
       // 1. If new patient, register patient first
       if (isNewPatient) {
+        if (!validateCPF(newPatientCpf)) {
+          alert('CPF inválido. Por favor, insira um CPF válido no formato 000.000.000-00.');
+          return;
+        }
+        if (!validateEmail(newPatientEmail)) {
+          alert('E-mail inválido. Por favor, insira um e-mail válido.');
+          return;
+        }
+        if (!validateBirthDate(newPatientBirthDate)) {
+          alert('Data de Nascimento inválida. Insira uma data no passado no formato DD/MM/AAAA.');
+          return;
+        }
+
         const patient = await api.post('/patients', {
           name: newPatientName,
           cpf: newPatientCpf,
           phone: newPatientPhone,
           email: newPatientEmail,
-          birthDate: newPatientBirthDate,
+          birthDate: convertToIsoDate(newPatientBirthDate),
         });
         patientId = patient.id;
       }
@@ -429,19 +541,19 @@ export default function DashboardPage() {
                     </div>
                     <div>
                       <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>CPF</label>
-                      <input type="text" className="input-glass" placeholder="000.000.000-00" value={newPatientCpf} onChange={(e) => setNewPatientCpf(e.target.value)} required />
+                      <input type="text" className="input-glass" placeholder="000.000.000-00" value={newPatientCpf} onChange={(e) => setNewPatientCpf(maskCPF(e.target.value))} required />
                     </div>
                     <div>
                       <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Telefone</label>
-                      <input type="text" className="input-glass" placeholder="(11) 99999-9999" value={newPatientPhone} onChange={(e) => setNewPatientPhone(e.target.value)} required />
+                      <input type="text" className="input-glass" placeholder="(11) 99999-9999" value={newPatientPhone} onChange={(e) => setNewPatientPhone(maskPhone(e.target.value))} required />
                     </div>
                     <div>
                       <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>E-mail</label>
-                      <input type="email" className="input-glass" value={newPatientEmail} onChange={(e) => setNewPatientEmail(e.target.value)} required />
+                      <input type="email" className="input-glass" placeholder="exemplo@bencorp.com" value={newPatientEmail} onChange={(e) => setNewPatientEmail(e.target.value)} required />
                     </div>
                     <div style={{ gridColumn: 'span 2' }}>
                       <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Data de Nascimento</label>
-                      <input type="date" className="input-glass" value={newPatientBirthDate} onChange={(e) => setNewPatientBirthDate(e.target.value)} required />
+                      <input type="text" className="input-glass" placeholder="DD/MM/AAAA" value={newPatientBirthDate} onChange={(e) => setNewPatientBirthDate(maskBirthDate(e.target.value))} required />
                     </div>
                   </div>
                 </div>
