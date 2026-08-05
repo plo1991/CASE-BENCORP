@@ -5,6 +5,23 @@ import { useSearchParams } from 'next/navigation';
 import Layout from '@/components/Layout';
 import { api, Patient, Consultation, MedicalRecord, MedicalRecordAddendum } from '@/utils/api';
 
+const maskCPF = (value: string) => {
+  return value
+    .replace(/\D/g, '')
+    .replace(/(\d{3})(\d)/, '$1.$2')
+    .replace(/(\d{3})(\d)/, '$1.$2')
+    .replace(/(\d{3})(\d{1,2})$/, '$1-$2')
+    .slice(0, 14);
+};
+
+const formatSearchInput = (val: string) => {
+  const trimmed = val.trimStart();
+  if (trimmed.length > 0 && /^\d/.test(trimmed)) {
+    return maskCPF(val);
+  }
+  return val;
+};
+
 function PatientsContent() {
   const searchParams = useSearchParams();
   const cpfParam = searchParams.get('cpf');
@@ -115,7 +132,7 @@ function PatientsContent() {
               className="input-glass"
               placeholder="Buscar por nome/CPF..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => setSearch(formatSearchInput(e.target.value))}
             />
           </div>
 

@@ -104,6 +104,14 @@ const convertToIsoDate = (dateStr: string) => {
   return dateStr;
 };
 
+const formatSearchInput = (val: string) => {
+  const trimmed = val.trimStart();
+  if (trimmed.length > 0 && /^\d/.test(trimmed)) {
+    return maskCPF(val);
+  }
+  return val;
+};
+
 export default function DashboardPage() {
   const router = useRouter();
   const [consultations, setConsultations] = useState<Consultation[]>([]);
@@ -312,7 +320,7 @@ export default function DashboardPage() {
             className="input-glass"
             placeholder="Buscar por nome ou CPF..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => setSearch(formatSearchInput(e.target.value))}
           />
         </div>
 
@@ -486,7 +494,7 @@ export default function DashboardPage() {
                       className="input-glass"
                       placeholder="Digite nome ou CPF..."
                       value={patientSearch}
-                      onChange={(e) => setPatientSearch(e.target.value)}
+                      onChange={(e) => setPatientSearch(formatSearchInput(e.target.value))}
                     />
                     <button type="button" className="btn-secondary" onClick={handleSearchPatient}>Buscar</button>
                   </div>
