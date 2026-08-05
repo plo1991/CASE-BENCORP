@@ -47,7 +47,7 @@ export class AuthController {
           name: user.name,
         },
         env.JWT_SECRET,
-        { expiresIn: env.JWT_EXPIRATION }
+        { expiresIn: env.JWT_EXPIRATION as any }
       );
 
       return res.json({

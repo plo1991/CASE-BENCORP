@@ -14,9 +14,11 @@ export default function AuditLogsPage() {
 
   const fetchLogs = async () => {
     try {
-      const data = await api.get('/audit-logs', {
-        action: actionFilter || undefined,
-      });
+      const params: Record<string, string> = {};
+      if (actionFilter) {
+        params.action = actionFilter;
+      }
+      const data = await api.get('/audit-logs', params);
       setLogs(data);
     } catch (err: any) {
       setError(err.message || 'Erro ao carregar logs de auditoria');
