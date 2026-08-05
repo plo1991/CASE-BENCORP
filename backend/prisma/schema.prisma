@@ -1,0 +1,132 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  ADMIN
+  ENFERMEIRO
+  MEDICO
+}
+
+enum ConsultationStatus {
+  AGUARDANDO
+  EM_ANDAMENTO
+  FINALIZADO
+  CANCELADO
+}
+
+enum RiskClassification {
+  VERDE
+  AMARELO
+  VERMELHO
+}
+
+model User {
+  id           String        @id @default(uuid())
+  email        String        @unique
+  passwordHash String
+  name         String
+  role         Role
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  consultations Consultation[] @relation("ProfessionalConsultations")
+  medicalRecords MedicalRecord[]
+  addenda      MedicalRecordAddendum[]
+  auditLogs    AuditLog[]
+
+  @@map("users")
+}
+
+model Patient {
+  id           String        @id @default(uuid())
+  name         String
+  cpf          String        @unique
+  phone        String
+  email        String
+  birthDate    DateTime
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  consultations Consultation[]
+  medicalRecords MedicalRecord[]
+
+  @@map("patients")
+}
+
+model Consultation {
+  id                 String             @id @default(uuid())
+  patientId          String
+  patient            Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  professionalId     String?
+  professional       User?              @relation("ProfessionalConsultations", fields: [professionalId], references: [id])
+  status             ConsultationStatus @default(AGUARDANDO)
+  riskClassification RiskClassification
+  complaint          String             @db.Text
+  bloodPressure      String?            // e.g. "120/80"
+  temperature        Float?             // e.g. 36.5
+  heartRate          Int?               // e.g. 80
+  oxygenSaturation   Int?               // e.g. 98
+  queueEntryTime     DateTime           @default(now())
+  startTime          DateTime?
+  endTime            DateTime?
+  roomName           String             @unique
+  patientToken       String?            @unique
+  patientTokenExpiresAt DateTime?
+  patientTokenUsed   Boolean            @default(false)
+  doctorReferral     Boolean            @default(false)
+  referredToDoctorId String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  medicalRecord      MedicalRecord?
+
+  @@map("consultations")
+}
+
+model MedicalRecord {
+  id             String                  @id @default(uuid())
+  consultationId String                  @unique
+  consultation   Consultation            @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  patientId      String
+  patient        Patient                 @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  authorId       String
+  author         User                    @relation(fields: [authorId], references: [id])
+  summary        String                  @db.Text
+  diagnosis      String                  @db.Text
+  prescription   String?                 @db.Text
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+  addenda        MedicalRecordAddendum[]
+
+  @@map("medical_records")
+}
+
+model MedicalRecordAddendum {
+  id              String        @id @default(uuid())
+  medicalRecordId String
+  medicalRecord   MedicalRecord @relation(fields: [medicalRecordId], references: [id], onDelete: Cascade)
+  authorId        String
+  author          User          @relation(fields: [authorId], references: [id])
+  content         String        @db.Text
+  createdAt       DateTime      @default(now())
+
+  @@map("medical_record_addenda")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userName   String?
+  patientId  String?
+  action     String
+  endpoint   String
+  ipAddress  String?
+  details    String?  @db.Text
+  timestamp  DateTime @default(now())
+
+  @@map("audit_logs")
+}

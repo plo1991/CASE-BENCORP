@@ -1,0 +1,16 @@
+{
+  "name": "BenCorp Telemedicina",
+  "short_name": "BenCorp Telemed",
+  "description": "Fila de pronto atendimento digital e teleconsultas com segurança clínica.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090d16",
+  "theme_color": "#6366f1",
+  "icons": [
+    {
+      "src": "/telehealth_logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
